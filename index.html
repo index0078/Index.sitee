@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Index</title>
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#0b1220;color:white;}
+.hidden{display:none;}
+button{cursor:pointer;transition:.3s;}button:hover{opacity:.8;}
+.auth-page,.home-page,.perfil-page,.perfil-publico,.chat-page{display:none;flex-direction:column;align-items:center;justify-content:center;height:100vh;}
+.auth-page input,.auth-page button,.perfil-container textarea{margin:5px;padding:10px;width:90%;max-width:320px;border-radius:10px;border:none;font-size:16px;}
+.auth-page button{background:#3498db;color:white;font-weight:bold;}
+header{background:#1b233a;text-align:center;padding:10px;font-size:24px;font-weight:bold;border-bottom:1px solid #3498db;width:100%;}
+.search-bar{display:flex;justify-content:center;background:#1b233a;padding:10px;width:100%;}
+.search-bar input{width:90%;max-width:400px;padding:8px;border-radius:10px;border:1px solid #3498db;background:#0b1220;color:white;}
+.feed{flex:1;padding:10px;overflow-y:auto;width:100%;}
+.post{background:#1b233a;border-radius:15px;padding:10px;margin-bottom:10px;}
+.post-header{display:flex;align-items:center;}
+.post-header img{width:40px;height:40px;border-radius:50%;border:2px solid #3498db;margin-right:10px;object-fit:cover;}
+.post-content img,.post-content video{width:100%;border-radius:10px;margin-top:5px;}
+.post-actions{display:flex;align-items:center;gap:10px;margin-top:5px;}
+.like-btn{border:2px solid #3498db;border-radius:50%;background:none;color:red;font-size:20px;}
+.comment-section{margin-top:5px;border-top:1px solid #3498db;padding-top:5px;}
+.comment-section input{width:75%;border-radius:10px;border:none;padding:5px;background:#0b1220;color:white;}
+.comment-section button{background:#3498db;border:none;border-radius:10px;margin-left:5px;padding:5px 10px;color:white;font-weight:bold;}
+.bottom-nav{display:flex;justify-content:space-around;padding:10px 0;background:#1b233a;border-top:1px solid #3498db;border-radius:15px 15px 0 0;width:100%;}
+.bottom-nav button{font-size:24px;border:none;background:none;color:white;}
+.perfil-container{background:#1b233a;padding:20px;border-radius:15px;width:90%;max-width:400px;text-align:center;}
+.perfil-container img{width:100px;height:100px;border-radius:50%;border:2px solid #3498db;object-fit:cover;cursor:pointer;}
+.perfil-container textarea{width:100%;height:50px;}
+.perfil-botoes button{background:none;border:2px solid #3498db;color:white;padding:8px 15px;border-radius:10px;margin:5px;font-weight:bold;}
+</style>
+</head>
+<body>
+<div id="authPage" class="auth-page" style="display:flex;">
+<h1>Bem-vindo ao <span style="color:#3498db;">Index</span></h1>
+<input type="text" id="username" placeholder="Nome de usuário">
+<input type="password" id="password" placeholder="Senha">
+<button onclick="login()">Entrar</button>
+<button onclick="cadastro()">Cadastrar</button>
+</div>
+<div id="homePage" class="home-page">
+<header>Index</header>
+<div class="search-bar"><input id="searchInput" placeholder="🔍 Pesquisar usuários..." oninput="pesquisarUsuarios()"></div>
+<div id="searchResults"></div>
+<div class="feed" id="feed"></div>
+<div class="bottom-nav">
+<button onclick="abrirHome()">🏠</button>
+<button onclick="abrirChat()">💬</button>
+<button onclick="postar()">➕</button>
+<button onclick="irPerfil()">👤</button>
+</div>
+</div>
+<div id="perfilPage" class="perfil-page">
+<div class="perfil-container">
+<img id="fotoPerfil" src="https://via.placeholder.com/150" onclick="mudarFoto()">
+<h2 id="nomePerfil"></h2>
+<textarea id="bioPerfil" disabled></textarea>
+<div class="perfil-botoes">
+<button id="editarBtn" onclick="editarPerfil()">Editar</button>
+<button id="salvarBtn" class="hidden" onclick="salvarPerfil()">Salvar</button>
+<button onclick="abrirHome()">Voltar</button>
+</div>
+<input type="file" id="inputFoto" accept="image/*" class="hidden" onchange="salvarNovaFoto(event)">
+</div>
+</div>
+<script>
+let usuarios=JSON.parse(localStorage.getItem("usuarios"))||[],usuarioLogado=null,posts=JSON.parse(localStorage.getItem("posts"))||[],mensagens=JSON.parse(localStorage.getItem("mensagens"))||{},chatAtivo=null,usuarioVisualizado=null;
+function salvarDados(){localStorage.setItem("usuarios",JSON.stringify(usuarios));localStorage.setItem("posts",JSON.stringify(posts));localStorage.setItem("mensagens",JSON.stringify(mensagens));}
+function cadastro(){const n=username.value.trim(),s=password.value.trim();if(!n||!s)return alert("Preencha tudo!");if(usuarios.find(u=>u.nome===n))return alert("Usuário já existe!");usuarios.push({nome:n,senha:s,foto:"https://via.placeholder.com/150",bio:"",seguidores:[],seguindo:[]});salvarDados();alert("Cadastro realizado!");}
+function login(){const n=username.value.trim(),s=password.value.trim();const u=usuarios.find(u=>u.nome===n&&u.senha===s);if(!u)return alert("Usuário ou senha incorretos!");usuarioLogado=u;abrirHome();}
+function abrirHome(){authPage.style.display="none";perfilPage.style.display="none";homePage.style.display="flex";searchResults.innerHTML="";carregarFeed();}
+function irPerfil(){homePage.style.display="none";perfilPage.style.display="flex";nomePerfil.innerText=usuarioLogado.nome;fotoPerfil.src=usuarioLogado.foto;bioPerfil.value=usuarioLogado.bio;}
+function editarPerfil(){bioPerfil.disabled=false;editarBtn.classList.add("hidden");salvarBtn.classList.remove("hidden");}
+function salvarPerfil(){usuarioLogado.bio=bioPerfil.value;usuarios[usuarios.findIndex(u=>u.nome===usuarioLogado.nome)]=usuarioLogado;salvarDados();bioPerfil.disabled=true;editarBtn.classList.remove("hidden");salvarBtn.classList.add("hidden");alert("Perfil atualizado!");}
+function mudarFoto(){inputFoto.click();}
+function salvarNovaFoto(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{usuarioLogado.foto=ev.target.result;fotoPerfil.src=ev.target.result;usuarios[usuarios.findIndex(u=>u.nome===usuarioLogado.nome)]=usuarioLogado;salvarDados();};r.readAsDataURL(f);}
+function carregarFeed(){feed.innerHTML="";if(posts.length===0){feed.innerHTML="<p style='text-align:center;'>Nenhuma postagem ainda.</p>";return;}posts.forEach((p,i)=>{const d=document.createElement("div");d.className="post";const isV=p.midia.includes("video"),c=p.likes.includes(usuarioLogado.nome);d.innerHTML=`<div class='post-header'><img src='${p.fotoPerfil}'><h4>${p.usuario}</h4></div><div class='post-content'>${isV?`<video controls src='${p.midia}'></video>`:`<img src='${p.midia}'>`}</div><div class='post-actions'><button class='like-btn' onclick='curtir(${i})'>${c?"❤️":"🤍"}</button><span id='likes${i}'>${p.likes.length}</span></div><div class='comment-section'><input id='comentario${i}' placeholder='💬 Comente algo...'><button onclick='enviarComentario(${i})'>Enviar</button><div id='comentarios${i}'>${p.comentarios.map(c=>`<div class='comment'><b>${c.user}:</b> ${c.text}</div>`).join("")}</div></div>`;feed.appendChild(d);});}
+function curtir(i){const p=posts[i],idx=p.likes.indexOf(usuarioLogado.nome);idx===-1?p.likes.push(usuarioLogado.nome):p.likes.splice(idx,1);salvarDados();carregarFeed();}
+function enviarComentario(i){const t=document.getElementById(`comentario${i}`).value.trim();if(!t)return;posts[i].comentarios.push({user:usuarioLogado.nome,text:t});document.getElementById(`comentario${i}`).value="";salvarDados();carregarFeed();}
+function pesquisarUsuarios(){const t=searchInput.value.trim().toLowerCase(),r=searchResults;r.innerHTML="";if(!t)return;const f=usuarios.filter(u=>u.nome.toLowerCase()===t);if(f.length===0){r.innerHTML="<p style='text-align:center;margin-top:10px;'>Nenhum usuário encontrado.</p>";return;}f.forEach(u=>{const d=document.createElement("div");d.style="padding:8px;background:#1b233a;margin:5px;border-radius:8px;border:1px solid #3498db;cursor:pointer;display:flex;align-items:center;";d.innerHTML=`<img src='${u.foto}' style='width:30px;height:30px;border-radius:50%;border:2px solid #3498db;margin-right:8px;'><b>${u.nome}</b>`;d.onclick=()=>verPerfilPublico(u.nome);r.appendChild(d);});}
+function verPerfilPublico(n){const u=usuarios.find(u=>u.nome===n);usuarioVisualizado=u;homePage.style.display="none";document.getElementById('perfilPublicoPage').style.display="flex";fotoOutro.src=u.foto;nomeOutro.innerText=u.nome;bioOutro.innerText=u.bio;seguidoresOutro.innerText=u.seguidores.length;seguindoOutro.innerText=u.seguindo.length;seguirBtn.innerText=usuarioLogado.seguindo.includes(u.nome)?"Deixar de seguir":"Seguir";}
+function alternarSeguir(){const l=usuarios.findIndex(u=>u.nome===usuarioLogado.nome),o=usuarios.findIndex(u=>u.nome===usuarioVisualizado.nome);if(usuarioLogado.seguindo.includes(usuarioVisualizado.nome)){usuarioLogado.seguindo=usuarioLogado.seguindo.filter(x=>x!==usuarioVisualizado.nome);usuarios[o].seguidores=usuarios[o].seguidores.filter(x=>x!==usuarioLogado.nome);}else{usuarioLogado.seguindo.push(usuarioVisualizado.nome);usuarios[o].seguidores.push(usuarioLogado.nome);}usuarios[l]=usuarioLogado;salvarDados();verPerfilPublico(usuarioVisualizado.nome);}
+function postar(){const f=document.createElement("input");f.type="file";f.accept="image/*,video/*";f.onchange=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{posts.unshift({usuario:usuarioLogado.nome,fotoPerfil:usuarioLogado.foto,midia:ev.target.result,likes:[],comentarios:[]});salvarDados();carregarFeed();};r.readAsDataURL(file);};f.click();}
+</script>
+<div id="perfilPublicoPage" class="perfil-publico">
+<div class="perfil-container">
+<img id="fotoOutro">
+<h2 id="nomeOutro"></h2>
+<p id="bioOutro"></p>
+<p><b>Seguidores:</b> <span id="seguidoresOutro">0</span> | <b>Seguindo:</b> <span id="seguindoOutro">0</span></p>
+<button id="seguirBtn" onclick="alternarSeguir()">Seguir</button>
+<button onclick="abrirHome()">Voltar</button>
+<button id="enviarMsgBtn" onclick="abrirChatPrivado()">Enviar mensagem 💬</button>
+</div>
+</div>
+<div id="chatPage" class="chat-page">
+<div class="chat-header"><button onclick="abrirHome()" style="float:left;background:none;border:none;color:white;font-size:22px;">⬅</button><span id="chatTitle">Bate-papo 💬</span></div>
+<div class="chat-list" id="chatList"></div>
+<div class="chat-window hidden" id="chatWindow">
+<div id="mensagensChat"></div>
+<div class="chat-input"><input id="msgInput" placeholder="Digite uma mensagem..."><button onclick="enviarMensagem()">Enviar</button></div>
+</div>
+</div>
+</body>
+</html>
